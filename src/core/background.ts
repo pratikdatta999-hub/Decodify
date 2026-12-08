@@ -1,23 +1,36 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { seededRandom } from '@/utils/math';
 import type { Theme } from '@/types';
 
 /**
- * Cheap parallax backdrop: three layers of shapes at different scroll factors.
- * No textures, no assets. Swap in tile sprites if you want a richer look.
+ * Multi-layer parallax backdrop with stars on dark themes, sun/moon glow,
+ * distant hills, and drifting clouds/data-motes.
  */
 export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
   scene.cameras.main.setBackgroundColor(theme.sky);
+
+  if (theme.dark) {
+    const stars = scene.add.graphics().setScrollFactor(0.05).setDepth(DEPTH.hills - 2);
+    const rand = seededRandom(42);
+    for (let i = 0; i < 65; i++) {
+      const sx = rand() * (GAME.WIDTH + 300);
+      const sy = rand() * (GAME.HEIGHT * 0.68);
+      const r = rand() > 0.8 ? 1.8 : 1.1;
+      stars.fillStyle(0xffffff, 0.35 + rand() * 0.55);
+      stars.fillCircle(sx, sy, r);
+    }
+  }
 
   // Sun / moon, pinned to the camera.
   const sun = scene.add
     .graphics()
     .setScrollFactor(0)
     .setDepth(DEPTH.hills - 1);
-  sun.fillStyle(0xffffff, 0.18);
-  sun.fillCircle(GAME.WIDTH - 150, 110, 80);
-  sun.fillStyle(0xffffff, 0.3);
-  sun.fillCircle(GAME.WIDTH - 150, 110, 52);
+  sun.fillStyle(theme.dark ? theme.accent : 0xffffff, 0.14);
+  sun.fillCircle(GAME.WIDTH - 150, 110, 82);
+  sun.fillStyle(0xffffff, theme.dark ? 0.22 : 0.32);
+  sun.fillCircle(GAME.WIDTH - 150, 110, 50);
 
   const farWidth = widthPx * 0.25 + GAME.WIDTH;
   const far = scene.add.graphics().setScrollFactor(0.25).setDepth(DEPTH.hills);
@@ -38,7 +51,7 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
 
   const cloudWidth = widthPx * 0.1 + GAME.WIDTH;
   const clouds = scene.add.graphics().setScrollFactor(0.1).setDepth(DEPTH.clouds);
-  clouds.fillStyle(theme.cloud, 0.75);
+  clouds.fillStyle(theme.cloud, theme.dark ? 0.28 : 0.75);
   let seed = 3;
   for (let x = 0; x < cloudWidth + 300; x += 260) {
     const y = 70 + ((seed = (seed * 7 + 5) % 11) / 11) * 110;

@@ -1,29 +1,35 @@
 import { registerEntity } from '@/core/Registry';
+import { Checkpoint } from '@/entities/Checkpoint';
 import { Coin } from '@/entities/Coin';
+import { Gem } from '@/entities/Gem';
 import { Goal } from '@/entities/Goal';
+import { Heart } from '@/entities/Heart';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { Bouncer } from '@/entities/enemies/Bouncer';
+import { Drone } from '@/entities/enemies/Drone';
+import { Sentinel } from '@/entities/enemies/Sentinel';
 import { Walker } from '@/entities/enemies/Walker';
-
-/**
- * ┌──────────────────────────────────────────────────────────────────┐
- * │  YOUR GAME LIVES HERE                                            │
- * └──────────────────────────────────────────────────────────────────┘
- *
- * Every object in a level JSON is created by a factory registered below.
- * `"type": "coin"` in JSON -> the coin factory -> `new Coin(...)`.
- *
- * The built-ins are registered first. Add your own in the PARTICIPANT ZONE.
- *
- * The factory receives pixel coordinates (the level loader has already
- * converted the tile position for you).
- */
 
 /* ------------------------------------------------------------ built-ins */
 
 registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
 
+registerEntity('gem', (scene, spec) => new Gem(scene, spec.x, spec.y));
+
+registerEntity('heart', (scene, spec) => new Heart(scene, spec.x, spec.y));
+
+registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec.y));
+
 registerEntity('enemy.walker', (scene, spec) => new Walker(scene, spec.x, spec.y));
+
+registerEntity('enemy.bouncer', (scene, spec) => new Bouncer(scene, spec.x, spec.y));
+
+registerEntity('enemy.drone', (scene, spec) =>
+  new Drone(scene, spec.x, spec.y, typeof spec.range === 'number' ? spec.range : 140),
+);
+
+registerEntity('enemy.sentinel', (scene, spec) => new Sentinel(scene, spec.x, spec.y));
 
 registerEntity('goal', (scene, spec) => new Goal(scene, spec.x, spec.y));
 
@@ -39,47 +45,47 @@ registerEntity('npc.keeper', (scene, spec) => {
   return new Npc(scene, spec.x, spec.y, {
     name: String(spec.name ?? 'Keeper'),
     lines: Array.isArray(spec.lines) ? spec.lines.map(String) : [],
-    // Optional: `"texture": "npc-smith"` in level JSON after preloading
-    // `assets/npc-smith.png`. See docs/CHARACTERS.md.
     texture: typeof spec.texture === 'string' ? spec.texture : undefined,
   });
 });
 
-/* ------------------------------------------------- PARTICIPANT ZONE ___ */
+/* ----------------------------------------------------- Decodify cast ___ */
 
-// TODO(workshop): register your NPC here (challenge 1).
-// TODO(workshop): register your enemy here (challenge 2).
-// TODO(workshop): register your collectible here (challenge 6).
-//
-// One line each. The walkthroughs are in docs/CHALLENGES.md.
-//
-// Pattern:
-//   import { MyThing } from '@/entities/MyThing';
-//   registerEntity('my.thing', (scene, spec) => new MyThing(scene, spec.x, spec.y));
+registerEntity('npc.nova', (scene, spec) =>
+  new Npc(scene, spec.x, spec.y, {
+    name: String(spec.name ?? 'Nova'),
+    lines:
+      Array.isArray(spec.lines) && spec.lines.length > 0
+        ? spec.lines.map(String)
+        : [
+            'Double-tap JUMP in mid-air to reach higher ledges.',
+            'Press SHIFT or X to phase-dash across wide gaps!',
+          ],
+  }).setTint(0x7ef2d0),
+);
 
-/**
- * A second NPC type. Copy this pattern for your own characters.
- *
- *   import { Npc } from '@/entities/Npc';
- *
- *   registerEntity('npc.smith', (scene, spec) =>
- *     new Npc(scene, spec.x, spec.y, {
- *       name: 'Smith',
- *       lines: ['I fix things.', 'Mostly things I broke.'],
- *     }),
- *   );
- *
- * Then in any level JSON:
- *
- *   { "type": "npc.smith", "x": 12, "y": 13 }
- */
+registerEntity('npc.tinker', (scene, spec) =>
+  new Npc(scene, spec.x, spec.y, {
+    name: String(spec.name ?? 'Tinker'),
+    lines:
+      Array.isArray(spec.lines) && spec.lines.length > 0
+        ? spec.lines.map(String)
+        : [
+            'Chain stomps without landing for a combo multiplier!',
+            'Checkpoints save your spot if you take a tumble.',
+          ],
+  }).setTint(0xffc48a),
+);
 
-/**
- * Your first enemy. Copy `Walker` (src/entities/enemies/Walker.ts) to a new
- * file, change how it moves, then register it here.
- *
- *   import { MySlime } from '@/entities/enemies/MySlime';
- *   registerEntity('enemy.slime', (scene, spec) => new MySlime(scene, spec.x, spec.y));
- */
-
-// Nothing else needed: importing this file runs the registrations.
+registerEntity('npc.cipher', (scene, spec) =>
+  new Npc(scene, spec.x, spec.y, {
+    name: String(spec.name ?? 'Cipher'),
+    lines:
+      Array.isArray(spec.lines) && spec.lines.length > 0
+        ? spec.lines.map(String)
+        : [
+            'The Sentinels lock on when you get close.',
+            'Dash right past them or stomp from above!',
+          ],
+  }).setTint(0xd8b4fe),
+);

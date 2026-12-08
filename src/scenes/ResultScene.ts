@@ -7,7 +7,7 @@ import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
 import type { RunResult } from '@/types';
 
-/** End-of-level / game-over screen. */
+/** End-of-level / game-over screen with rank, time, and best record. */
 export class ResultScene extends Phaser.Scene {
   private result!: RunResult;
 
@@ -23,16 +23,16 @@ export class ResultScene extends Phaser.Scene {
     const best = save.bestFor(data.levelId);
 
     this.add
-      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, complete ? 0x10251c : 0x26141a, 0.92)
+      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, complete ? 0x0b1f1a : 0x26141a, 0.94)
       .setOrigin(0)
       .setDepth(DEPTH.background);
 
     this.add
-      .text(GAME.WIDTH / 2, 118, complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
+      .text(GAME.WIDTH / 2, 96, complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
         fontFamily: GAME.FONT,
-        fontSize: '54px',
+        fontSize: '52px',
         fontStyle: 'bold',
-        color: complete ? '#b7f0c8' : '#ffb4b4',
+        color: complete ? '#7ef2d0' : '#ffb4b4',
         stroke: '#0b1220',
         strokeThickness: 8,
       })
@@ -40,7 +40,7 @@ export class ResultScene extends Phaser.Scene {
       .setDepth(DEPTH.overlay);
 
     this.add
-      .text(GAME.WIDTH / 2, 172, level?.name ?? data.levelId, {
+      .text(GAME.WIDTH / 2, 148, level?.name ?? data.levelId, {
         fontFamily: GAME.FONT,
         fontSize: '20px',
         color: '#eaf3ff',
@@ -48,21 +48,30 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
+    const timeSec = ((data.timeMs ?? 0) / 1000).toFixed(1);
+    const rank = this.computeRank(complete, data.score, data.lives);
+
     const lines = complete
       ? [
+          `Rank              ${rank}`,
+          `Time              ${timeSec}s`,
           `Coins collected   ${data.coins}`,
           `Score             ${data.score}`,
           `Lives remaining   ${data.lives}`,
         ]
-      : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
+      : [
+          `Time              ${timeSec}s`,
+          `Coins collected   ${data.coins}`,
+          `Score             ${data.score}`,
+        ];
 
     this.add
-      .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
+      .text(GAME.WIDTH / 2, 194, lines.join('\n'), {
         fontFamily: GAME.MONO,
-        fontSize: '17px',
+        fontSize: '16px',
         color: '#dbe7ff',
         align: 'center',
-        lineSpacing: 8,
+        lineSpacing: 7,
       })
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.overlay);
@@ -71,7 +80,7 @@ export class ResultScene extends Phaser.Scene {
       this.add
         .text(
           GAME.WIDTH / 2,
-          316,
+          328,
           `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
           {
             fontFamily: GAME.MONO,
@@ -115,6 +124,14 @@ export class ResultScene extends Phaser.Scene {
     });
     this.input.keyboard?.on('keydown-ESC', () => this.toSelect());
     this.input.keyboard?.on('keydown-R', () => this.retry());
+  }
+
+  private computeRank(complete: boolean, score: number, lives: number): string {
+    if (!complete) return '-';
+    if (lives >= 3 && score >= 450) return 'S';
+    if (lives >= 2 && score >= 250) return 'A';
+    if (score >= 100) return 'B';
+    return 'C';
   }
 
   private startNext(levelId: string): void {

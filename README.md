@@ -24,14 +24,27 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | Action | Keys |
 | :--- | :--- |
 | Move | `A` / `D` or Left / Right |
-| Jump | `Space`, `W`, `Z`, or Up |
+| Jump / Double Jump | `Space`, `W`, `Z`, or Up (press again in mid-air) |
+| Phase Dash | `Shift`, `X`, or `K` |
+| Mute / Unmute Audio | `M` |
 | Pause | `Esc` or `P` |
 | Restart level | `R` |
 | Unlock all levels (Level Select) | `U` |
 | Tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+Touch devices get on-screen controls automatically. All sound effects and background music are synthesized in real time via the Web Audio API (`src/core/sfx.ts`) with zero external audio file dependencies.
+
+## What Was Built (Hackathon Summary)
+
+- **2 Worlds, 6 Validated Levels:**
+  - **World 1 — Verdant Sector:** `1-1` *First Steps* (`meadow`), `1-2` *The Toolkit* (`dusk`), `1-3` *Crystal Cavern* (`cave`)
+  - **World 2 — Neon Core:** `2-1` *Twilight Ridge* (`dusk`), `2-2` *Midnight Circuit* (`night`), `2-3` *The Mainframe* (`cyber`)
+- **Custom Player Mechanics:** Double Jump (`DecoderHero` in `src/content/player.ts`), Phase Dash with afterimage trail & i-frames (`src/entities/Player.ts`), landing squash-and-stretch, and up to `4x` Stomp Combo Multiplier.
+- **New Enemies & Entities:** `Bouncer` (`enemy.bouncer`), `Drone` (`enemy.drone`), `Sentinel` (`enemy.sentinel`), `Gem` (`gem`, +50 pts), `Heart` (`heart`, +1 life), `Checkpoint` (`checkpoint`), and custom NPCs (`npc.nova`, `npc.tinker`, `npc.cipher`).
+- **Visuals, Audio & UX:** Procedural canvas sprites/tiles (`src/core/textures.ts`), starfield dark themes (`night`, `cyber`), Web Audio synth (`src/core/sfx.ts`), HUD dash gauge & speedrun timer (`src/scenes/HudScene.ts`), rank/time result screen (`src/scenes/ResultScene.ts`), and expanded unit + Playwright E2E tests.
+- **Asset Credits:** All sprites, tiles, backgrounds, and audio are 100% procedurally generated in-engine (no external copyrighted assets).
+- **Submission Files:** Presentation (`submission/DECODIFY_Presentation.pptx`) and demo video (`submission/demo.mp4`).
 
 ## Hackathon rules and judging
 

@@ -46,6 +46,13 @@ export const TUNING = {
   knockbackX: 210,
   /** Vertical knockback when hit, px/s. */
   knockbackY: 300,
+
+  /** Horizontal dash burst speed, px/s. */
+  dashVelocity: 540,
+  /** Dash duration, ms. */
+  dashDurationMs: 145,
+  /** Dash cooldown, ms. */
+  dashCooldownMs: 650,
 };
 
 export type TuningKey = keyof typeof TUNING;
@@ -82,6 +89,9 @@ export const TUNING_META: Record<TuningKey, TuningMeta> = {
   invulnMs: { label: 'invuln time (ms)', step: 100, min: 0, max: 4000 },
   knockbackX: { label: 'knockback x', step: 10, min: 0, max: 800 },
   knockbackY: { label: 'knockback y', step: 10, min: 0, max: 800 },
+  dashVelocity: { label: 'dash speed', step: 20, min: 250, max: 900 },
+  dashDurationMs: { label: 'dash duration (ms)', step: 15, min: 60, max: 350 },
+  dashCooldownMs: { label: 'dash cooldown (ms)', step: 50, min: 200, max: 2000 },
 };
 
 export const TUNING_KEYS = Object.keys(TUNING_META) as TuningKey[];

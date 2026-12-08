@@ -13,7 +13,7 @@
     "^": "spike",
     "S": "spring"
   },
-  "hint": "Move with A / D or the arrow keys. Jump with Space. Land on enemies to stomp them.",
+  "hint": "Move with A/D or ←→. Jump (x2) with Space/W. Dash with Shift/X. Stomp enemies!",
   "map": [
     "................................................................",
     "................................................................",
@@ -34,6 +34,21 @@
     "####################....################....####################"
   ],
   "objects": [
+    {
+      "type": "npc.nova",
+      "x": 5,
+      "y": 14
+    },
+    {
+      "type": "gem",
+      "x": 28,
+      "y": 9
+    },
+    {
+      "type": "checkpoint",
+      "x": 38,
+      "y": 14
+    },
     {
       "type": "coin",
       "x": 4,

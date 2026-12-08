@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { TUNING } from '@/config/physics';
+import { bus } from '@/core/EventBus';
+import { sfx } from '@/core/sfx';
 import { input } from '@/systems/InputManager';
 import { approach } from '@/utils/math';
 import type { PlayerSpec } from '@/content/player';
@@ -38,6 +40,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private jumpCutDone = true;
   private invulnUntil = 0;
   private facing = 1;
+  private dashUntil = 0;
+  private dashCooldownUntil = 0;
+  private lastGhostAt = 0;
+  private wasOnGround = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
@@ -59,7 +65,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   isInvulnerable(time: number): boolean {
-    return time < this.invulnUntil;
+    return time < this.invulnUntil || time < this.dashUntil;
+  }
+
+  get isDashing(): boolean {
+    return this.scene.time.now < this.dashUntil;
   }
 
   override update(time: number, delta: number): void {
@@ -67,6 +77,50 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     const dt = Math.min(delta, 40) / 1000;
     const onGround = this.body.blocked.down;
+
+    // Subtle landing squash when touching down from a fall
+    if (onGround && !this.wasOnGround && this.body.velocity.y >= 0) {
+      this.scene.tweens.add({
+        targets: this,
+        scaleX: 1.18,
+        scaleY: 0.84,
+        duration: 75,
+        yoyo: true,
+        ease: 'Quad.easeOut',
+      });
+    }
+    this.wasOnGround = onGround;
+
+    // Emit dash readiness ratio for HUD
+    const cdRemaining = Math.max(0, this.dashCooldownUntil - time);
+    const ratio = TUNING.dashCooldownMs > 0 ? 1 - cdRemaining / TUNING.dashCooldownMs : 1;
+    bus.emit('dash:cooldown', { ratio: Math.min(1, Math.max(0, ratio)) });
+
+    // --- dash trigger ----------------------------------------------------
+    if (input.consumeDash() && time >= this.dashCooldownUntil && time >= this.dashUntil) {
+      const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      if (dir !== 0) this.facing = dir;
+      this.setFlipX(this.facing < 0);
+      this.dashUntil = time + TUNING.dashDurationMs;
+      this.dashCooldownUntil = time + TUNING.dashCooldownMs;
+      this.body.setAllowGravity(false);
+      this.body.setVelocity(this.facing * TUNING.dashVelocity, 0);
+      sfx.play('dash');
+    }
+
+    // Active dash state
+    if (time < this.dashUntil) {
+      this.body.setMaxVelocity(TUNING.dashVelocity * 1.1, TUNING.maxFall);
+      this.body.setVelocity(this.facing * TUNING.dashVelocity, 0);
+      if (time - this.lastGhostAt > 28) {
+        this.lastGhostAt = time;
+        this.spawnAfterimage();
+      }
+      this.play(PLAYER_ANIM.jump, true);
+      return;
+    } else if (!this.body.allowGravity) {
+      this.body.setAllowGravity(true);
+    }
 
     // Terminal velocity is enforced here so the tuning panel can change it.
     this.body.setMaxVelocity(TUNING.maxRun * 2.2, TUNING.maxFall);
@@ -96,6 +150,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
+        sfx.play('jump');
       } else if (this.tryAirJump()) {
         this.buffer = 0;
         this.jumpCutDone = false;
@@ -120,6 +175,22 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // --- invulnerability blink -------------------------------------------
     this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
+  }
+
+  private spawnAfterimage(): void {
+    const ghost = this.scene.add
+      .image(this.x, this.y, this.spec.texture, this.frame.name)
+      .setFlipX(this.flipX)
+      .setDepth(DEPTH.player - 1)
+      .setTint(0x7ef2d0)
+      .setAlpha(0.55);
+    this.scene.tweens.add({
+      targets: ghost,
+      alpha: 0,
+      scale: 0.85,
+      duration: 180,
+      onComplete: () => ghost.destroy(),
+    });
   }
 
   /** A stomp bounce. Refills the jump so chaining feels good. */

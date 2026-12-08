@@ -1,3 +1,7 @@
+import { DEPTH } from '@/config/game';
+import { TUNING } from '@/config/physics';
+import { sfx } from '@/core/sfx';
+import { TEX } from '@/core/textures';
 import { Player } from '@/entities/Player';
 import type { GameScene } from '@/scenes/GameScene';
 
@@ -45,8 +49,48 @@ export const PLAYER_SPEC: PlayerSpec = {
   runFrameRate: 12,
 };
 
+class DecoderHero extends Player {
+  private airJumps = 1;
+
+  override update(time: number, delta: number): void {
+    if (this.body.blocked.down) this.airJumps = 1;
+    super.update(time, delta);
+  }
+
+  override bounce(strength = TUNING.stompBounce): void {
+    super.bounce(strength);
+    this.airJumps = 1;
+  }
+
+  override springBounce(): void {
+    super.springBounce();
+    this.airJumps = 1;
+  }
+
+  protected override tryAirJump(): boolean {
+    if (this.airJumps <= 0) return false;
+    this.airJumps -= 1;
+    this.body.setVelocityY(-TUNING.jumpVelocity * 0.88);
+    sfx.play('doubleJump');
+
+    const puff = this.scene.add.particles(this.x, this.y + 12, TEX.particle, {
+      speed: { min: 40, max: 130 },
+      angle: { min: 160, max: 380 },
+      lifespan: 280,
+      scale: { start: 0.85, end: 0 },
+      alpha: { start: 0.9, end: 0 },
+      tint: 0x7ef2d0,
+      emitting: false,
+    });
+    puff.setDepth(DEPTH.effects);
+    puff.explode(8);
+    this.scene.time.delayedCall(400, () => puff.destroy());
+
+    return true;
+  }
+}
+
 /** Swap this for your own subclass to change how the hero moves. */
 export function createPlayer(scene: GameScene, x: number, y: number): Player {
-  // TODO(workshop): return your own Player subclass here (challenge 8).
-  return new Player(scene, x, y, PLAYER_SPEC);
+  return new DecoderHero(scene, x, y, PLAYER_SPEC);
 }

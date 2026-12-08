@@ -1,15 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/**
- * End-to-end smoke tests.
- *
- * They prove the built game boots, reaches a level, survives input, completes
- * a level, unlocks the next one, and starts it — all without a runtime error.
- *
- *   npx playwright install chromium
- *   npm run test:e2e
- */
-
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
@@ -51,15 +41,26 @@ async function bootToLevel(page: Page): Promise<void> {
   expect(scenes).toContain('Hud');
 }
 
-test('boots, starts 1-1, and survives movement input', async ({ page }) => {
+test('boots, starts 1-1, and survives movement, double-jump, dash, and pause', async ({ page }) => {
   const errors = collectErrors(page);
   await bootToLevel(page);
 
   await page.keyboard.down('ArrowRight');
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(250);
   await page.keyboard.press('Space');
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(120);
+  await page.keyboard.press('Space'); // double jump
+  await page.waitForTimeout(100);
+  await page.keyboard.press('ShiftLeft'); // phase dash
+  await page.waitForTimeout(250);
   await page.keyboard.up('ArrowRight');
+
+  // Pause & resume
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+  expect(await activeScenes(page)).toContain('Pause');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
@@ -68,9 +69,6 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
   const errors = collectErrors(page);
   await bootToLevel(page);
 
-  // Move the player onto the goal instead of playing the whole level. This
-  // tests the completion -> save -> next-level path without a long input
-  // sequence that would be brittle.
   await page.evaluate(() => {
     const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
     const scene = game.scene.getScene('Game');
@@ -104,6 +102,30 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
       const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
       const scene = game.scene.getScene('Game');
       return game.scene.isActive('Game') && scene?.levelDef?.id === '1-2';
+    },
+    null,
+    { timeout: 8000 },
+  );
+
+  expect(await activeScenes(page)).toContain('Hud');
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('unlock all with U and launch World 2 finale 2-3 cleanly', async ({ page }) => {
+  const errors = collectErrors(page);
+  await bootToTitle(page);
+
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(350);
+  await page.keyboard.press('KeyU'); // Unlock all 6 levels
+  await page.waitForTimeout(350);
+  await page.keyboard.press('Digit6'); // Quick-play 2-3 (The Mainframe)
+
+  await page.waitForFunction(
+    () => {
+      const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+      const scene = game.scene.getScene('Game');
+      return game.scene.isActive('Game') && scene?.levelDef?.id === '2-3';
     },
     null,
     { timeout: 8000 },

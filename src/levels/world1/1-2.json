@@ -214,6 +214,26 @@
       "speed": 90
     },
     {
+      "type": "npc.tinker",
+      "x": 16,
+      "y": 14
+    },
+    {
+      "type": "checkpoint",
+      "x": 30,
+      "y": 14
+    },
+    {
+      "type": "gem",
+      "x": 36,
+      "y": 8
+    },
+    {
+      "type": "enemy.bouncer",
+      "x": 42,
+      "y": 14
+    },
+    {
       "type": "goal",
       "x": 69,
       "y": 14
